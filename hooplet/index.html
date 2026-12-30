@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hooplet embroidery maker</title>
+<meta name="claude:search" content="An embroidery digitizing tool. Turn a picture, some words or a finger drawing into stitches, preview them in a hoop on a green cutting mat, change threads, size and fabric, and save a Brother PES file for a 4 by 4 or 5 by 7 inch hoop. Also called digitizer, image to embroidery converter or lettering maker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Dancing+Script:wght@700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Playfair+Display:wght@700&family=Quicksand:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--mat:light-dark(#17695f,#0c3a35);--panel:light-dark(#fff,#13201e);--ink:light-dark(#12302c,#e6f2ef);--soft:light-dark(#4b6662,#a3bdb8);--line:light-dark(#c9d8d5,#2f4541);--tint:light-dark(#e6f1ee,#1d302d);--hot:light-dark(#cf3421,#ff8a73);--onhot:light-dark(#fff,#2a0b05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:400 16px/1.5 Fredoka,system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 400px}
+h1{font-size:26px;line-height:1.1;margin:0}h1,h2,b,button,summary{font-weight:600}h2{font-size:18px;margin:0 0 10px}
+p{margin:0}small,.note{font-size:14px;color:var(--soft)}
+#stage{position:relative;overflow:hidden;background:var(--mat);background-image:linear-gradient(#ffffff2e 1px,transparent 1px),linear-gradient(90deg,#ffffff2e 1px,transparent 1px),linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#view{overflow:auto;display:grid;place-items:safe center;padding:16px}
+#hoop{display:block;filter:drop-shadow(0 8px 10px #0006)}
+#bar{display:flex;gap:8px;align-items:center;padding:10px 16px;background:#0006;color:#fff}
+#bar input{flex:1;accent-color:#ffb4a3}#bar button{background:#fff2;color:#fff;border-color:#fff5}
+#busy{position:absolute;top:14px;left:16px;background:#fff;color:#12302c;padding:4px 12px;border-radius:99px;font-size:14px}
+#panel{overflow:auto;padding:20px 20px 40px;display:grid;gap:26px;align-content:start}
+button,select,input[type=text],input[type=number],textarea,.btn{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 12px}
+button,.btn{cursor:pointer;display:inline-grid;place-items:center}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.main{background:var(--hot);color:var(--onhot);border:0;width:100%;min-height:52px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{border:0;background:none}.tabs [aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #0003}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+label.f{display:grid;gap:4px}label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);flex:none}input[type=range]{width:100%;min-height:36px;accent-color:var(--hot)}
+input[type=color]{width:52px;height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+textarea{width:100%;resize:vertical}select{width:100%}
+.hide{position:absolute;opacity:0;width:1px;height:1px}
+[hidden]{display:none!important}
+#pad{width:100%;max-width:300px;display:block;margin:10px auto;border:1px solid var(--line);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+.dot{width:44px;border-radius:50%;padding:0;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}.dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}
+#threads{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#threads li{display:grid;grid-template-columns:22px 30px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+#threads .style{grid-column:3/6}#threads .off~*{opacity:.5}
+.spool{width:30px;height:38px;border-radius:5px;border:1px solid #0004;background-image:repeating-linear-gradient(#0002 0 1px,transparent 1px 4px)}
+#facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#facts div{background:var(--tint);border-radius:12px;padding:10px}#facts b{display:block;font-size:20px;line-height:1.2}
+#warn:not(:empty){background:light-dark(#fff0c2,#463a12);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px}
+#warn p+p{margin-top:6px}
+details{border-top:1px solid var(--line)}summary{min-height:44px;padding:10px 0;cursor:pointer}ol{margin:0 0 14px;padding-left:22px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}.over{border-color:var(--hot)!important}
+@media(max-width:820px){#pad{max-width:min(300px,36vh)}html,body{height:auto}body{display:block}#stage{position:sticky;top:0;z-index:2;height:46vh;height:46svh;min-height:260px}#panel{overflow:visible;padding-inline:16px}#view{padding:8px}}
+</style></head><body>
+<main id="stage" aria-label="Stitch preview">
+  <div id="view"><canvas id="hoop" role="img" aria-label="Your design in the hoop"></canvas></div>
+  <div id="bar"><button id="play">Play</button><input id="scrub" type="range" min="0" max="1" value="1" aria-label="Sewing progress"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
+  <div id="busy" role="status" hidden>Making stitches…</div>
+</main>
+<section id="panel">
+  <header><h1>Hooplet</h1><p class="note">Pictures, words and doodles into stitches for the Brother SE2000.</p></header>
+
+  <section>
+    <div class="tabs"><button data-mode="picture">Picture</button><button data-mode="words">Words</button><button data-mode="draw">Draw</button></div>
+    <div data-for="picture">
+      <div id="drop">
+        <label class="btn">Choose a picture<input class="hide" id="file" type="file" accept="image/*"></label>
+        <p class="note" id="picnote">You are looking at a sample. Clip art, logos and children's drawings work best. Busy photos do not turn into good stitches.</p>
+      </div>
+      <label class="f" style="margin-top:12px"><span>Most thread colors: <b id="colorsOut"></b></span><input id="colors" type="range" min="1" max="10"></label>
+      <label class="c"><input type="checkbox" id="bg">Leave out the background</label>
+    </div>
+    <div data-for="words" hidden>
+      <label class="f">Your words<textarea id="text" rows="2" maxlength="80"></textarea></label>
+      <div class="row chips" id="fonts" style="margin-top:10px"></div>
+    </div>
+    <div data-for="draw" hidden>
+      <div class="row" id="inks"></div>
+      <canvas id="pad" width="750" height="1050" aria-label="Drawing area"></canvas>
+      <label class="f">Pen width<input id="nib" type="range" min="10" max="120"></label>
+      <div class="row"><button id="undo">Undo</button><button id="clear">Clear drawing</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Size and fabric</h2>
+    <label class="f"><span>Width: <b id="sizeOut"></b></span><input id="size" type="range" min="10" max="127"></label>
+    <div class="row" style="margin:6px 0 12px"><button id="turn">Turn sideways</button><button id="fit">Fill the hoop</button></div>
+    <label class="f">Hoop<select id="hoopSel"><option value="130x180">5 × 7 in (comes with the SE2000)</option><option value="100x100">4 × 4 in</option></select></label>
+    <div class="row" style="flex-wrap:nowrap;align-items:end;margin-top:10px"><label class="f" style="flex:1">Fabric<select id="fabric"><option value="cotton">Cotton or linen</option><option value="knit">T-shirt or stretchy knit</option><option value="towel">Towel or fleece</option><option value="denim">Denim or canvas</option></select></label><label class="f"><span>Color</span><input id="cloth" type="color"></label></div>
+    <p class="note" id="tip" style="margin-top:8px"></p>
+  </section>
+
+  <section>
+    <h2>Threads, in sewing order</h2>
+    <ul id="threads"></ul>
+    <button id="reset" style="margin-top:10px">Undo my thread changes</button>
+  </section>
+
+  <section>
+    <h2>Save for the machine</h2>
+    <div id="facts" aria-live="polite"></div><div id="warn"></div>
+    <label class="f" style="margin:12px 0">File name<input type="text" id="name" maxlength="24" autocomplete="off"></label>
+    <button class="main" id="save">Save stitch file</button>
+    <p class="note" id="saved" role="status" style="margin:8px 0 14px"></p>
+    <details id="d-phone"><summary>From an iPhone to the SE2000</summary><ol><li>Save the file here and keep it in Files.<span class="zip"> Tap the .zip once to open it.</span></li><li>In Brother's free Artspira app, open My Creations, tap +, and import the .pes file.</li><li>Pick the SE2000 and tap Transfer.</li><li>On the machine, open the pocket, then the pocket with a cloud.</li></ol></details>
+    <details id="d-mac"><summary>From a MacBook to the SE2000</summary><ol><li>Save the file here.<span class="zip"> Double-click the .zip to open it.</span></li><li>Copy the .pes file to a USB stick (FAT32 format is safest), then plug the stick into the machine.</li><li>No stick handy? AirDrop the .pes file to the iPhone and follow the iPhone steps.</li></ol></details>
+    <details id="d-pc"><summary>From a Windows PC to the SE2000</summary><ol><li>Save the file here.<span class="zip"> Open the .zip and drag the .pes file out.</span></li><li>Use a USB stick, or send it over Wi-Fi with Brother's free Design Database Transfer.</li></ol></details>
+    <p class="note" style="margin-top:12px">Sew every new design on a scrap of the same fabric first.</p>
+  </section>
+</section>
+<script id="engine">
+// Stitch engine: picture pixels in, thread layers and a Brother .pes file out. No DOM, so it runs in a worker and in Node.
+const THREADS=[null,[14,31,124,'Prussian Blue'],[10,85,163,'Blue'],[0,135,119,'Teal Green'],[75,107,175,'Cornflower Blue'],[237,23,31,'Red'],[209,92,0,'Reddish Brown'],[145,54,151,'Magenta'],[228,154,203,'Light Lilac'],[145,95,172,'Lilac'],[158,214,125,'Mint Green'],[232,169,0,'Deep Gold'],[254,186,53,'Orange'],[255,255,0,'Yellow'],[112,188,31,'Lime Green'],[186,152,0,'Brass'],[168,168,168,'Silver'],[125,111,0,'Russet Brown'],[255,255,179,'Cream Brown'],[79,85,86,'Pewter'],[0,0,0,'Black'],[11,61,145,'Ultramarine'],[119,1,118,'Royal Purple'],[41,49,51,'Dark Gray'],[42,19,1,'Dark Brown'],[246,74,138,'Deep Rose'],[178,118,36,'Light Brown'],[252,187,197,'Salmon Pink'],[254,55,15,'Vermilion'],[240,240,240,'White'],[106,28,138,'Violet'],[168,221,196,'Seacrest'],[37,132,187,'Sky Blue'],[254,179,67,'Pumpkin'],[255,243,107,'Cream Yellow'],[208,166,96,'Khaki'],[209,84,0,'Clay Brown'],[102,186,73,'Leaf Green'],[19,74,70,'Peacock Blue'],[135,135,135,'Gray'],[216,204,198,'Warm Gray'],[67,86,7,'Dark Olive'],[253,217,222,'Flesh Pink'],[249,147,188,'Pink'],[0,56,34,'Deep Green'],[178,175,212,'Lavender'],[104,106,176,'Wisteria Violet'],[239,227,185,'Beige'],[247,56,102,'Carmine'],[181,75,100,'Amber Red'],[19,43,26,'Olive Green'],[199,1,86,'Dark Fuchsia'],[254,158,50,'Tangerine'],[168,222,235,'Light Blue'],[0,103,62,'Emerald Green'],[78,41,144,'Purple'],[47,126,32,'Moss Green'],[255,204,204,'Flesh Pink 2'],[255,217,17,'Harvest Gold'],[9,91,166,'Electric Blue'],[240,249,112,'Lemon Yellow'],[227,243,91,'Fresh Green'],[255,153,0,'Bright Orange'],[255,240,141,'Pale Yellow'],[255,200,200,'Applique']];
+
+// ---------- colour ----------
+function lab(r,g,b){
+  const f=c=>{c/=255;return c>.04045?((c+.055)/1.055)**2.4:c/12.92};
+  r=f(r);g=f(g);b=f(b);
+  const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;
+  const x=t((.4124*r+.3576*g+.1805*b)/.9505),y=t(.2126*r+.7152*g+.0722*b),z=t((.0193*r+.1192*g+.9505*b)/1.089);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+const THREAD_LAB=THREADS.map(t=>t&&lab(t[0],t[1],t[2]));
+function nearestThread(c){
+  let best=1,bd=1e9;
+  for(let i=1;i<64;i++){const d=dist2(c,THREAD_LAB[i]);if(d<bd){bd=d;best=i}}
+  return best;
+}
+
+// ---------- pixel helpers ----------
+// Squared-exact distance (in pixels) from every pixel to the nearest pixel where mask is 0 (Felzenszwalb).
+function distance(mask,w,h){
+  const INF=1e12,f=new Float64Array(w*h),n=Math.max(w,h),v=new Int32Array(n),z=new Float64Array(n+1),line=new Float64Array(n);
+  for(let i=0;i<f.length;i++)f[i]=mask[i]?INF:0;
+  const pass=(start,step,len)=>{
+    let k=0;v[0]=0;z[0]=-Infinity;z[1]=Infinity;
+    for(let q=0;q<len;q++)line[q]=f[start+q*step];
+    for(let q=1;q<len;q++){
+      let s;
+      do{const p=v[k];s=((line[q]+q*q)-(line[p]+p*p))/(2*q-2*p)}while(s<=z[k]&&--k>=0);
+      k++;v[k]=q;z[k]=s;z[k+1]=Infinity;
+    }
+    k=0;
+    for(let q=0;q<len;q++){while(z[k+1]<q)k++;const p=v[k];f[start+q*step]=(q-p)**2+line[p]}
+  };
+  for(let x=0;x<w;x++)pass(x,w,h);
+  for(let y=0;y<h;y++)pass(y*w,1,w);
+  for(let i=0;i<f.length;i++)f[i]=Math.sqrt(f[i]);
+  return f;
+}
+const invert=m=>m.map(v=>v?0:1);
+// Connected groups of equal, non-negative values; diag also joins corner-touching pixels.
+function components(val,w,h,diag){
+  const id=new Int32Array(w*h).fill(-1),list=[],stack=[];
+  for(let s=0;s<val.length;s++){
+    if(val[s]<=0||id[s]>=0)continue;
+    const n=list.length,px=[],c=val[s];
+    id[s]=n;stack.push(s);
+    while(stack.length){
+      const p=stack.pop(),x=p%w,y=(p/w)|0;px.push(p);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if((!dx&&!dy)||(!diag&&dx&&dy))continue;
+        const X=x+dx,Y=y+dy;
+        if(X<0||Y<0||X>=w||Y>=h)continue;
+        const q=Y*w+X;
+        if(val[q]===c&&id[q]<0){id[q]=n;stack.push(q)}
+      }
+    }
+    list.push({v:c,px});
+  }
+  return list;
+}
+
+// ---------- step 1: picture to a few flat colour areas ----------
+// Returns labels (0 = no stitching, k = colours[k-1]) cropped to the design.
+function segment(rgba,w,h,{maxColors=4,removeBg=true,flat=false,soft=1}={}){
+  const N=w*h,L=new Float32Array(N*3),clear=new Uint8Array(N);
+  const cache=new Map();
+  for(let i=0;i<N;i++){
+    const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];
+    if(rgba[i*4+3]<128)clear[i]=1;
+    const key=r<<16|g<<8|b;let c=cache.get(key);
+    if(!c){c=lab(r,g,b);if(cache.size<200000)cache.set(key,c)}
+    L[i*3]=c[0];L[i*3+1]=c[1];L[i*3+2]=c[2];
+  }
+  const at=i=>[L[i*3],L[i*3+1],L[i*3+2]];
+  let nClear=0;for(const c of clear)nClear+=c;
+  let bg=null;
+  if(removeBg&&nClear<N*.02){
+    const bins=new Map();
+    const add=i=>{const c=at(i),k=c.map(v=>Math.round(v/8)).join();const b=bins.get(k)||[0,0,0,0];b[0]++;for(let j=0;j<3;j++)b[j+1]+=c[j];bins.set(k,b)};
+    for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
+    for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+    const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];
+    bg=[top[1]/top[0],top[2]/top[0],top[3]/top[0]];
+    const stack=[],near=i=>!clear[i]&&dist2(at(i),bg)<14*14;
+    const push=i=>{if(near(i)){clear[i]=1;stack.push(i)}};
+    for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}
+    for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+    while(stack.length){const p=stack.pop(),x=p%w;if(x)push(p-1);if(x<w-1)push(p+1);if(p>=w)push(p-w);if(p<N-w)push(p+w)}
+  }
+  // Histogram of flat pixels only: blended edge pixels would invent colours that are not in the picture.
+  const build=skipEdges=>{
+    const hist=new Map();
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x;if(clear[i])continue;
+      if(skipEdges&&(clear[i-1]||clear[i+1]||clear[i-w]||clear[i+w]||dist2(at(i-1),at(i+1))>64||dist2(at(i-w),at(i+w))>64))continue;
+      const k=Math.round(L[i*3]/5)*1e6+Math.round(L[i*3+1]/5+100)*1e3+Math.round(L[i*3+2]/5+100);
+      const b=hist.get(k)||[0,0,0,0];b[0]++;b[1]+=L[i*3];b[2]+=L[i*3+1];b[3]+=L[i*3+2];hist.set(k,b);
+    }
+    return [...hist.values()].map(b=>({n:b[0],c:[b[1]/b[0],b[2]/b[0],b[3]/b[0]]}));
+  };
+  let bins=build(true),total=bins.reduce((s,b)=>s+b.n,0);
+  if(total<(N-nClear)*.02){bins=build(false);total=bins.reduce((s,b)=>s+b.n,0)}
+  if(!bins.length)return null;
+  let cs=[bins.reduce((a,b)=>b.n>a.n?b:a).c];
+  while(cs.length<(flat?1:maxColors)){
+    let best=null,bs=0;
+    for(const b of bins){const d=Math.min(...cs.map(c=>dist2(b.c,c)));const s=d>144?Math.sqrt(b.n)*d:0;if(b.n>total*.0008&&s>bs){bs=s;best=b}}
+    if(!best)break;cs.push(best.c);
+  }
+  for(let it=0;it<12;it++){
+    const sum=cs.map(()=>[0,0,0,0]);
+    for(const b of bins){let k=0,bd=1e9;cs.forEach((c,j)=>{const d=dist2(b.c,c);if(d<bd){bd=d;k=j}});sum[k][0]+=b.n;for(let j=0;j<3;j++)sum[k][j+1]+=b.n*b.c[j]}
+    cs=cs.map((c,j)=>sum[j][0]?[1,2,3].map(q=>sum[j][q]/sum[j][0]):c);
+  }
+  // Colours that land on the same spool are one colour.
+  const thread=[],map=cs.map(c=>{const t=nearestThread(c);let k=thread.indexOf(t);if(k<0)k=thread.push(t)-1;return k+1});
+  const labCache=new Map();
+  let lbl=new Uint8Array(N);
+  for(let i=0;i<N;i++){
+    if(clear[i])continue;
+    const key=rgba[i*4]<<16|rgba[i*4+1]<<8|rgba[i*4+2];let k=labCache.get(key);
+    if(k===undefined){let bd=1e9;const c=at(i);cs.forEach((q,j)=>{const d=dist2(c,q);if(d<bd){bd=d;k=map[j]}});labCache.set(key,k)}
+    lbl[i]=k;
+  }
+  // One 3x3 majority pass clears camera and JPEG speckle.
+  const out=lbl.slice(),cnt=new Uint8Array(thread.length+1);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x;cnt.fill(0);
+    for(let dy=-w;dy<=w;dy+=w)for(let dx=-1;dx<=1;dx++)cnt[lbl[i+dy+dx]]++;
+    let m=lbl[i];for(let k=0;k<cnt.length;k++)if(cnt[k]>=6)m=k;
+    out[i]=m;
+  }
+  lbl=out;
+  const colour=k=>k?THREAD_LAB[thread[k-1]]:bg;
+  // Fringe: a sliver of colour C lying between A and B, where C is a blend of A and B, is a soft edge and not a stitch line.
+  const R=Math.max(3,Math.round(Math.max(w,h)/220),Math.round(soft*1.3)); // soft = how far the picture was enlarged
+  for(let k=1;k<=thread.length;k++){
+    const m=lbl.map(v=>v===k?1:0),d=distance(m,w,h);
+    const core=d.map(v=>v>R?0:1),back=distance(core,w,h);
+    const toCore=distance(core.map(v=>v?1:0),w,h);
+    const thin=new Uint8Array(N);
+    for(let i=0;i<N;i++)thin[i]=m[i]&&toCore[i]>R+1?1:0;
+    for(const c of components(thin,w,h,true)){
+      const seen=new Map();let edge=0;
+      for(const p of c.px)for(const q of [p-1,p+1,p-w,p+w])if(q>=0&&q<N&&lbl[q]!==k){seen.set(lbl[q],(seen.get(lbl[q])||0)+1);edge++}
+      const near=[...seen].filter(e=>e[1]>edge*.2).map(e=>e[0]);
+      let hit=null;const C=[0,1,2].map(j=>c.px.reduce((s,p)=>s+L[p*3+j],0)/c.px.length);
+      for(const a of near)for(const b of near){
+        const A=colour(a),B=colour(b);if(a>=b||!A||!B)continue;
+        const ab=dist2(A,B),t=((C[0]-A[0])*(B[0]-A[0])+(C[1]-A[1])*(B[1]-A[1])+(C[2]-A[2])*(B[2]-A[2]))/ab;
+        const off=dist2(C,[0,1,2].map(j=>A[j]+t*(B[j]-A[j])));
+        if(t>.05&&t<.95&&off<30*30)hit=[a,b];
+      }
+      if(hit)for(const p of c.px)lbl[p]=dist2(at(p),colour(hit[0]))<dist2(at(p),colour(hit[1]))?hit[0]:hit[1];
+    }
+  }
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let i=0;i<N;i++)if(lbl[i]){const x=i%w,y=(i/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;
+  const W=x1-x0+1,H=y1-y0+1,crop=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)crop.set(lbl.subarray((y+y0)*w+x0,(y+y0)*w+x1+1),y*W);
+  return {w:W,h:H,labels:crop,threads:thread,paper:bg?thread.filter(t=>dist2(THREAD_LAB[t],bg)<15*15):[]};
+}
+
+// ---------- step 2: areas to stitches (millimetres) ----------
+const P=.2; // mm per grid pixel
+const FABRICS={
+  cotton:{density:.4,pull:.2,under:3},
+  knit:{density:.42,pull:.4,under:2.2},
+  towel:{density:.38,pull:.45,under:1.8},
+  denim:{density:.42,pull:.2,under:3},
+};
+const hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+function sub(px,w){
+  let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(const p of px){const x=p%w,y=(p/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  x0-=3;y0-=3;const W=x1-x0+4,H=y1-y0+4,m=new Uint8Array(W*H);
+  for(const p of px)m[(((p/w)|0)-y0)*W+p%w-x0]=1;
+  return {m,w:W,h:H,x0,y0,has:(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<W&&y<H&&!!m[y*W+x]}};
+}
+function clearLine(s,a,b){
+  const n=Math.ceil(hyp(a,b))||1;
+  for(let i=0;i<=n;i++)if(!s.has(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
+  return true;
+}
+// Points every `step` px along a polyline, without the first point.
+function resample(path,step){
+  let len=0;for(let i=1;i<path.length;i++)len+=hyp(path[i],path[i-1]);
+  const n=Math.max(1,Math.round(len/step)),d=len/n,out=[];let want=d,acc=0;
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],l=hyp(a,b);
+    while(l&&acc+l>=want-1e-6&&out.length<n){const t=(want-acc)/l;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);want+=d}
+    acc+=l;
+  }
+  if(out.length<n)out.push(path[path.length-1]);
+  return out;
+}
+// Way from a to b that stays inside the shape, so the travelling thread is hidden.
+function travel(s,a,b){
+  if(clearLine(s,a,b))return [a,b];
+  const G=3;
+  if(!s.grid){s.gw=Math.ceil(s.w/G);s.gh=Math.ceil(s.h/G);s.grid=new Uint8Array(s.gw*s.gh);for(let y=0;y<s.gh;y++)for(let x=0;x<s.gw;x++)s.grid[y*s.gw+x]=s.has(x*G+1,y*G+1)?1:0}
+  const cell=p=>{let best=-1,bd=30;const cx=Math.round((p[0]-1)/G),cy=Math.round((p[1]-1)/G);
+    for(let y=Math.max(0,cy-3);y<=Math.min(s.gh-1,cy+3);y++)for(let x=Math.max(0,cx-3);x<=Math.min(s.gw-1,cx+3);x++){const d=(x-cx)**2+(y-cy)**2;if(s.grid[y*s.gw+x]&&d<bd){bd=d;best=y*s.gw+x}}return best};
+  const A=cell(a),B=cell(b);if(A<0||B<0)return null;
+  const from=new Int32Array(s.grid.length).fill(-1),q=[A];from[A]=A;
+  for(let i=0;i<q.length&&from[B]<0;i++){
+    const p=q[i],x=p%s.gw;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+      const X=x+dx,r=p+dy*s.gw+dx;
+      if(X<0||X>=s.gw||r<0||r>=s.grid.length||!s.grid[r]||from[r]>=0)continue;
+      from[r]=p;q.push(r);
+    }
+  }
+  if(from[B]<0)return null;
+  const path=[b];for(let p=B;;p=from[p]){path.push([p%s.gw*G+1,((p/s.gw)|0)*G+1]);if(p===A)break}
+  path.push(a);path.reverse();
+  const out=[a];
+  for(let i=0;i<path.length-1;){let j=Math.min(path.length-1,i+60);while(j>i+1&&!clearLine(s,path[i],path[j]))j--;out.push(path[j]);i=j}
+  return out;
+}
+
+// Parallel rows, cut into blocks that sew without a break. Everything below is in local grid pixels.
+function fillRows(s,angle,spacing,pull,maxLen,inside){
+  const c=Math.cos(angle),n=Math.sin(angle),cx=s.w/2,cy=s.h/2,R=Math.hypot(s.w,s.h)/2;
+  const pt=(u,v)=>[cx+u*c-v*n,cy+u*n+v*c],sections=[];let prev=[];
+  for(let row=Math.ceil(-R/spacing);row*spacing<R;row++){
+    const v=row*spacing,spans=[];let a=null,last=0;
+    for(let u=-R;u<=R;u+=.5){
+      const p=pt(u,v);
+      if(inside(p[0],p[1])){if(a===null)a=u;last=u}
+      else if(a!==null&&u-last>1.5){if(last-a>1.5)spans.push([a,last]);a=null}
+    }
+    if(a!==null&&last-a>1.5)spans.push([a,last]);
+    const cur=spans.map(q=>({q,sec:null}));
+    const over=(p,q)=>p.q[0]<q.q[1]&&q.q[0]<p.q[1];
+    for(const k of cur){
+      const up=prev.filter(p=>over(p,k));
+      if(up.length===1&&cur.filter(o=>over(o,up[0])).length===1)k.sec=up[0].sec;
+      else{k.sec=[];sections.push(k.sec)}
+      k.sec.push({v,row,a:k.q[0]-pull,b:k.q[1]+pull});
+    }
+    prev=cur;
+  }
+  const shift=[0,.5,.25,.75];
+  const line=(r,right)=>{
+    const us=[r.a];
+    if(r.b-r.a>5/P){const o=shift[((r.row%4)+4)%4]*maxLen;for(let k=Math.ceil((r.a-o)/maxLen);k*maxLen+o<r.b;k++){const u=k*maxLen+o;if(u-r.a>4&&r.b-u>4)us.push(u)}}
+    us.push(r.b);if(!right)us.reverse();
+    return us.map(u=>pt(u,r.v));
+  };
+  return sections.map(sec=>({
+    corners:[0,1,2,3].map(k=>{const r=sec[k&2?sec.length-1:0];return pt(k&1?r.b:r.a,r.v)}),
+    sew:k=>{const rows=k&2?[...sec].reverse():sec;let right=!(k&1);const o=[];for(const r of rows){for(const p of line(r,right))o.push(p);right=!right}return o},
+  }));
+}
+function sewFill(s,pen,f,angle){
+  const d=distance(s.m,s.w,s.h),deep=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<s.w&&y<s.h&&d[y*s.w+x]>.6/P};
+  const pass=secs=>{
+    while(secs.length){
+      let bi=0,bk=0,bd=1e9;
+      secs.forEach((q,i)=>q.corners.forEach((c,k)=>{const l=pen.at?hyp(pen.at,c):c[0]+c[1]*.01;if(l<bd){bd=l;bi=i;bk=k}}));
+      const q=secs.splice(bi,1)[0];
+      if(pen.at&&bd>.8/P){const way=pen.fresh?null:travel(s,pen.at,q.corners[bk]);if(way)pen.add(resample(way,2.5/P));else pen.lift()}
+      pen.add(q.sew(bk));
+    }
+  };
+  pass(fillRows(s,angle+Math.PI/2,f.under/P,0,3.5/P,deep));
+  pass(fillRows(s,angle,f.density/P,f.pull/P,3.8/P,s.has));
+}
+
+// Centre lines of a shape as a graph: Zhang-Suen thinning, then tracing.
+function skeleton(s){
+  const m=s.m.slice(),w=s.w,h=s.h,nb=[-w,-w+1,1,w+1,w,w-1,-1,-w-1],straight=[-w,1,w,-1,-w+1,w+1,w-1,-w-1];let px=[];
+  for(let i=0;i<m.length;i++)if(m[i])px.push(i);
+  for(let go=true;go;){
+    go=false;
+    for(let t=0;t<2;t++){
+      const kill=[];
+      for(const p of px){
+        let B=0,A=0;for(let k=0;k<8;k++){const v=m[p+nb[k]];B+=v;if(!v&&m[p+nb[(k+1)%8]])A++}
+        if(B<2||B>6||A!==1)continue;
+        const n=m[p+nb[0]],e=m[p+nb[2]],so=m[p+nb[4]],o=m[p+nb[6]];
+        if(t?(n&&e&&o)||(n&&so&&o):(n&&e&&so)||(e&&so&&o))continue;
+        kill.push(p);
+      }
+      if(kill.length){go=true;for(const p of kill)m[p]=0;px=px.filter(p=>m[p])}
+    }
+  }
+  // Zhang-Suen leaves two-pixel stair steps on diagonals; drop every pixel that is not needed to stay connected.
+  px=px.filter(p=>{
+    const on=nb.map(d=>m[p+d]);let B=0,groups=0;
+    for(let k=0;k<8;k++){B+=on[k];if(on[k]&&!on[(k+7)%8]&&!(k%2===0&&on[(k+6)%8]))groups++}
+    if(B<2||groups!==1)return true;
+    m[p]=0;return false;
+  });
+  const xy=p=>[p%w,(p/w)|0],near=p=>straight.map(d=>p+d).filter(q=>m[q]);
+  const node=new Map(),nodes=[],edges=[];
+  const joint=new Uint8Array(m.length);for(const p of px)if(near(p).length>2)joint[p]=1;
+  for(const c of components(joint,w,h,true)){
+    const q=c.px.map(xy),n=nodes.push([q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length])-1;
+    for(const p of c.px)node.set(p,n);
+  }
+  const used=new Set();
+  const walk=(start,from)=>{
+    const path=[];let p=start,end=-1;
+    while(p!==undefined){
+      used.add(p);path.push(xy(p));
+      const j=near(p).filter(q=>node.has(q)&&(path.length>2||node.get(q)!==from));
+      if(j.length){end=node.get(j[0]);break}
+      p=near(p).find(q=>!node.has(q)&&!used.has(q));
+    }
+    if(end<0)end=nodes.push(path[path.length-1])-1;
+    return {path,end};
+  };
+  for(const [p,n] of node)for(const q of near(p))if(!node.has(q)&&!used.has(q)){const r=walk(q,n);edges.push({a:n,b:r.end,path:[nodes[n],...r.path,nodes[r.end]]})}
+  for(const p of px)if(!node.has(p)&&!used.has(p)&&near(p).length<2){const n=nodes.push(xy(p))-1,r=walk(p,-1);edges.push({a:n,b:r.end,path:r.path})}
+  for(const p of px)if(!node.has(p)&&!used.has(p)){const n=nodes.push(xy(p))-1,r=walk(p,-1);edges.push({a:n,b:n,path:[...r.path,nodes[n]]});nodes.length=n+1}
+  return {nodes,edges:edges.filter(e=>e.a!==e.b||plen(e.path)>12)};
+}
+const plen=p=>{let l=0;for(let i=1;i<p.length;i++)l+=hyp(p[i],p[i-1]);return l};
+function prune(g,d,s){
+  const rad=p=>d[Math.round(p[1])*s.w+Math.round(p[0])]||1;
+  for(let go=true;go;){
+    go=false;
+    const deg=g.nodes.map(()=>0);for(const e of g.edges){deg[e.a]++;deg[e.b]++}
+    // Corners of a stroke grow short spurs; drop the shortest ones first.
+    const spur=g.edges.filter(e=>(deg[e.a]===1)!==(deg[e.b]===1)&&plen(e.path)<1.5*rad(g.nodes[deg[e.a]===1?e.b:e.a])).sort((a,b)=>plen(a.path)-plen(b.path))[0];
+    if(spur){g.edges.splice(g.edges.indexOf(spur),1);go=true}
+    const deg2=g.nodes.map(()=>[]);for(const e of g.edges){deg2[e.a].push(e);deg2[e.b].push(e)}
+    const n=deg2.findIndex(l=>l.length===2&&l[0]!==l[1]);
+    if(n>=0){
+      const [e,f]=deg2[n],A=e.b===n?e.path:[...e.path].reverse(),B=f.a===n?f.path:[...f.path].reverse();
+      const j={a:e.b===n?e.a:e.b,b:f.a===n?f.b:f.a,path:[...A.slice(0,-1),...B.slice(1)]};
+      g.edges=g.edges.filter(q=>q!==e&&q!==f);g.edges.push(j);go=true;
+    }
+  }
+  return g;
+}
+function smooth(path,r,loop){
+  const n=path.length;
+  return path.map((p,i)=>{
+    const k=loop?r:Math.min(r,i,n-1-i);let x=0,y=0;
+    for(let j=-k;j<=k;j++){const q=path[loop?((i+j)%(n-1)+n-1)%(n-1):i+j];x+=q[0];y+=q[1]}
+    return [x/(2*k+1),y/(2*k+1)];
+  });
+}
+function sewStroke(s,pen,f,g,d,line){
+  const rad=p=>d[Math.round(p[1])*s.w+Math.round(p[0])]||0;
+  const deg=g.nodes.map(()=>[]);for(const e of g.edges){deg[e.a].push(e);if(e.b!==e.a)deg[e.b].push(e)}
+  const ray=(p,dx,dy,cap)=>{let t=0;while(t<cap&&s.has(p[0]+dx*(t+.5),p[1]+dy*(t+.5)))t+=.5;return t};
+  for(const e of g.edges){
+    const loop=e.a===e.b&&deg[e.a].length===1;
+    let p=smooth(e.path,Math.max(3,Math.round(.8/P)),loop);
+    // Thinning stops short of a stroke's end, so carry the line out to the edge.
+    if(!loop)for(const end of [0,1]){
+      if(deg[end?e.b:e.a].length>1)continue;
+      if(end)p.reverse();
+      const a=p[0],b=p[Math.min(p.length-1,Math.max(4,Math.round(rad(a))))],l=hyp(a,b)||1,dx=(a[0]-b[0])/l,dy=(a[1]-b[1])/l,t=ray(a,dx,dy,rad(a)*2+4)-(line?0:1);
+      if(t>0)p.unshift([a[0]+dx*t,a[1]+dy*t]);
+      if(end)p.reverse();
+    }
+    const step=line?2/P:f.density/P,c=[p[0],...resample(p,step)];e.c=c;
+    if(line)continue;
+    const n=c.length,side=[[],[]];
+    e.n=c.map((q,i)=>{const a=c[loop&&i<2?n-3+i:Math.max(0,i-2)],b=c[loop&&i>n-3?i-n+3:Math.min(n-1,i+2)],l=hyp(a,b)||1;return [-(b[1]-a[1])/l,(b[0]-a[0])/l]});
+    c.forEach((q,i)=>{const cap=rad(q)*1.25+1;side[0].push(ray(q,e.n[i][0],e.n[i][1],cap));side[1].push(ray(q,-e.n[i][0],-e.n[i][1],cap))});
+    e.s=side.map(v=>v.map((_,i)=>{let t=0,k=0;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++){t+=v[j];k++}return Math.max(t/k,.3/P)}));
+  }
+  const off=(e,i,sd,k,add)=>{const l=e.s[sd][i]*k+add,z=sd?-l:l;return [e.c[i][0]+e.n[i][0]*z,e.c[i][1]+e.n[i][1]*z]};
+  const out=(e,rev)=>{
+    if(line)return rev?[...e.c].reverse():e.c;
+    const idx=e.c.map((_,i)=>i);if(rev)idx.reverse();
+    const wide=e.s[0].reduce((a,b)=>a+b,0)/e.s[0].length*2*P>2.4,every=Math.max(1,Math.round((wide?1.2:1.8)/f.density)),o=[];
+    idx.forEach((i,j)=>{if(j%every===0||j===idx.length-1)o.push(wide?off(e,i,(j/every|0)%2,.6,0):e.c[i])});
+    return o;
+  };
+  const back=(e,rev)=>{
+    if(line)return rev?e.c:[...e.c].reverse();
+    const idx=e.c.map((_,i)=>i);if(!rev)idx.reverse();
+    const o=[];let k=0;
+    for(const i of idx)for(const sd of rev?[1,0]:[0,1]){
+      const p=off(e,i,sd,1,f.pull/P),q=o[o.length-1];
+      if(q&&hyp(p,q)>7/P){const t=[.4,.5,.6][k++%3];o.push([q[0]+(p[0]-q[0])*t,q[1]+(p[1]-q[1])*t])}
+      o.push(p);
+    }
+    return o;
+  };
+  // Run out along each branch, cover it with satin on the way back: no trims inside a letter.
+  const done=new Set(),seen=new Set();
+  const visit=n=>{
+    seen.add(n);
+    for(const e of deg[n]){
+      if(done.has(e))continue;done.add(e);
+      const rev=e.a!==n,o=rev?e.a:e.b;
+      pen.add(out(e,rev));
+      if(!seen.has(o))visit(o);
+      pen.add(back(e,rev));
+    }
+  };
+  for(;;){
+    let bn=-1,bd=1e9;
+    g.nodes.forEach((p,i)=>{if(seen.has(i)||!deg[i].length)return;const l=(pen.at?hyp(p,pen.at):p[0])+(deg[i].length>1?2/P:0);if(l<bd){bd=l;bn=i}});
+    if(bn<0)break;if(seen.size)pen.lift();visit(bn);
+  }
+}
+function covered(s,runs){
+  const hit=new Uint8Array(s.m.length);
+  for(const r of runs)for(let i=1;i<r.length;i++){
+    const a=r[i-1],b=r[i],n=Math.ceil(hyp(a,b))||1;
+    for(let k=0;k<=n;k++){const x=Math.round(a[0]+(b[0]-a[0])*k/n),y=Math.round(a[1]+(b[1]-a[1])*k/n);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<s.w&&Y<s.h)hit[Y*s.w+X]=1}}
+  }
+  let a=0,b=0;s.m.forEach((v,i)=>{if(v){a++;b+=hit[i]}});
+  return b/a;
+}
+function makePen(at){
+  return {runs:[],at,fresh:true,
+    add(p){if(!p.length)return;if(this.fresh){this.runs.push([]);this.fresh=false}const r=this.runs[this.runs.length-1];for(const q of p)r.push(q);this.at=p[p.length-1]},
+    lift(){this.fresh=true}};
+}
+function sewShape(s,at,f,style,angle){
+  const d=distance(s.m,s.w,s.h);let max=0;for(const v of d)if(v>max)max=v;
+  const fill=()=>{const p=makePen(at);sewFill(s,p,f,angle);return p.runs};
+  if(style==='fill')return {runs:fill(),kind:'fill'};
+  if(style==='line'&&max*P>1.5){ // outline of a solid shape
+    const ring={...s,m:s.m.map((v,i)=>v&&d[i]*P<=.8?1:0)};
+    ring.has=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<s.w&&y<s.h&&!!ring.m[y*s.w+x]};
+    s=ring;
+  }else if(max*P>5)return {runs:fill(),kind:'fill'};
+  const dd=style==='line'?distance(s.m,s.w,s.h):d,g=prune(skeleton(s),dd,s);
+  const len=g.edges.reduce((a,e)=>a+plen(e.path),0);
+  if(!len)return {runs:fill(),kind:'fill'};
+  let area=0;for(const v of s.m)area+=v;
+  const width=area/len*P,line=style==='line'||(style==='auto'&&width<.8);
+  if(style==='auto'&&!line&&(width>7||len*P<width*1.2))return {runs:fill(),kind:'fill'};
+  const p=makePen(at);sewStroke(s,p,f,g,dd,line);
+  if(style==='auto'&&!line&&covered(s,p.runs)<.9)return {runs:fill(),kind:'fill'};
+  return {runs:p.runs,kind:line?'line':'satin'};
+}
+
+// opts: widthMm, fabric, layers {id:{thread,on,style}}, order [ids]. A layer's id is the thread the picture colour matched.
+function stitch(seg,{widthMm,fabric='cotton',layers={},order=null}){
+  const f=FABRICS[fabric],w=Math.max(4,Math.round(widthMm/P)),h=Math.max(4,Math.round(w*seg.h/seg.w)),pad=6,W=w+pad*2,H=h+pad*2;
+  let lbl=new Uint8Array(W*H),specks=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)lbl[(y+pad)*W+x+pad]=seg.labels[Math.min(seg.h-1,((y+.5)*seg.h/h)|0)*seg.w+Math.min(seg.w-1,((x+.5)*seg.w/w)|0)];
+  // Specks too small for a needle join whatever surrounds them.
+  for(const c of components(lbl,W,H,true)){
+    if(c.px.length*P*P>=.6)continue;
+    const n=new Map();for(const p of c.px)for(const q of [p-1,p+1,p-W,p+W])if(lbl[q]!==c.v)n.set(lbl[q],(n.get(lbl[q])||0)+1);
+    const to=[...n].sort((a,b)=>b[1]-a[1])[0][0];for(const p of c.px)lbl[p]=to;specks++;
+  }
+  const L=seg.threads.map((id,k)=>{
+    const m=lbl.map(v=>v===k+1?1:0),d=distance(m,W,H);let a=0,t=0;for(let i=0;i<m.length;i++)if(m[i]){a++;t+=d[i]}
+    return {id,k:k+1,m,thick:a?t/a:0,thread:id,on:!seg.paper.includes(id),style:'auto',...layers[id]};
+  }).filter(l=>l.thick);
+  // Broad areas first, fine lines on top.
+  L.sort((a,b)=>b.thick-a.thick);
+  if(order)L.sort((a,b)=>(order.indexOf(a.id)+1||99)-(order.indexOf(b.id)+1||99));
+  const on=L.filter(l=>l.on);let at=null;
+  on.forEach((l,i)=>{
+    // Tuck this colour under its later neighbours so no fabric shows when the cloth pulls in.
+    const later=new Uint8Array(W*H);for(const o of on.slice(i+1))if(o.style!=='line')for(let j=0;j<later.length;j++)later[j]|=o.m[j];
+    let m=l.m;
+    if(i<on.length-1&&l.style!=='line'){
+      const out=distance(invert(l.m),W,H),grown=out.map(v=>v<=1.2/P?1:0),inn=distance(grown,W,H);
+      m=l.m.map((v,j)=>v||(later[j]&&(out[j]<=.5/P||inn[j]>1.2/P))?1:0);
+    }
+    const shapes=components(m,W,H,false).filter(c=>c.px.length*P*P>=.4).map(c=>({c,near:c.px.filter((_,j)=>j%Math.ceil(c.px.length/60)===0).map(p=>[p%W,(p/W)|0])}));
+    l.runs=[];const kinds={};
+    while(shapes.length){
+      let b=0,bd=1e9;
+      shapes.forEach((q,j)=>{for(const p of q.near){const e=at?hyp(at,p):p[0];if(e<bd){bd=e;b=j}}});
+      const s=sub(shapes.splice(b,1)[0].c.px,W);
+      const r=sewShape(s,at&&[at[0]-s.x0,at[1]-s.y0],f,l.style,[.6,2.17,1.38,2.95][i%4]);
+      kinds[r.kind]=(kinds[r.kind]||0)+1;
+      for(const run of r.runs){
+        const g=run.map(p=>[p[0]+s.x0,p[1]+s.y0]),last=l.runs[l.runs.length-1];
+        if(last&&hyp(last[last.length-1],g[0])<=1/P)last.push(...g);else l.runs.push(g);
+        at=g[g.length-1];
+      }
+    }
+    l.kind=Object.entries(kinds).sort((a,b)=>b[1]-a[1]).map(e=>e[0])[0];
+  });
+  const sewn=on.filter(l=>l.runs.length);
+  for(const l of sewn)l.runs=l.runs.map(r=>finish(r.map(p=>[p[0]*P*10,p[1]*P*10])));
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,count=0;
+  for(const l of sewn)for(const r of l.runs)for(const p of r){count++;x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const cx=Math.round((x0+x1)/2),cy=Math.round((y0+y1)/2);
+  for(const l of sewn)for(const r of l.runs)for(const p of r){p[0]-=cx;p[1]-=cy}
+  return {layers:L.map(l=>({id:l.id,thread:l.thread,on:l.on,style:l.style,kind:l.kind,runs:l.on&&l.runs||[]})),
+    count,trims:sewn.reduce((s,l)=>s+l.runs.length-1,0),specks,w:count?(x1-x0)/10:0,h:count?(y1-y0)/10:0};
+}
+// Tenths of a millimetre, no needle-breaking micro stitches, and a small knot at both ends.
+function finish(run){
+  const r=run.map(p=>[Math.round(p[0]),Math.round(p[1])]),o=[r[0]];
+  for(let i=1;i<r.length;i++){
+    const a=o[o.length-1],b=r[i],l=hyp(a,b),n=l>75?Math.ceil(l/40):1; // longer stitches snag
+    if(l>=4)for(let k=1;k<=n;k++)o.push([Math.round(a[0]+(b[0]-a[0])*k/n),Math.round(a[1]+(b[1]-a[1])*k/n)]);
+  }
+  const knot=(a,b)=>{const l=hyp(a,b);if(!l)return [a];const k=Math.min(7,l);const m=[Math.round(a[0]+(b[0]-a[0])*k/l),Math.round(a[1]+(b[1]-a[1])*k/l)];return [a,m,a,m,a].map(p=>[...p])};
+  if(o.length<2)return knot(o[0],[o[0][0]+7,o[0][1]]);
+  return [...knot(o[0],o[1]),...o.slice(1,-1),...knot(o[o.length-1],o[o.length-2])];
+}
+
+// ---------- step 3: Brother .pes (version 1), units of 0.1 mm centred on the hoop ----------
+function writePes(design,name){
+  const layers=design.layers.filter(l=>l.runs.length),b=[];
+  const u8=v=>b.push(v&255),u16=v=>b.push(v&255,v>>8&255),u24=v=>b.push(v&255,v>>8&255,v>>16&255),str=s=>{for(const c of s)b.push(c.charCodeAt(0))};
+  const f32=v=>b.push(...new Uint8Array(new Float32Array([v]).buffer));
+  const patch=(at,v,n)=>{for(let i=0;i<n;i++)b[at+i]=v>>(8*i)&255};
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const l of layers)for(const r of l.runs)for(const p of r){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const W=x1-x0,H=y1-y0;
+  str('#PES0001');const pecAt=b.length;u16(0);u16(0);
+  u16(1);u16(1);u16(1);u16(0xffff);u16(0); // second 1 = 130 x 180 mm hoop
+  u16(7);str('CEmbOne');for(let i=0;i<8;i++)u16(0);
+  f32(1);f32(0);f32(0);f32(1);f32(350+650-W/2);f32(100+H+900-H/2);
+  u16(1);u16(0);u16(0);u16(W);u16(H);for(let i=0;i<8;i++)u8(0);
+  const segAt=b.length;u16(0);u16(0xffff);u16(0);
+  u16(7);str('CSewSeg');
+  let sections=0,px=0,py=0;const log=[];
+  const block=(flag,t,pts)=>{
+    if(sections)u16(0x8003);
+    if(!log.length||log[log.length-1][1]!==t)log.push([sections,t]);
+    u16(flag);u16(t);u16(pts.length);for(const p of pts){u16(p[0]-x0);u16(p[1]-y1)}
+    sections++;
+  };
+  for(const l of layers)for(const r of l.runs){block(1,l.thread,[[px,py],r[0]]);block(0,l.thread,r);[px,py]=r[r.length-1]}
+  u16(log.length);for(const e of log){u16(e[0]);u16(e[1])}
+  patch(segAt,sections,2);u16(0);u16(0);
+  patch(pecAt,b.length,4);
+  // PEC part: this is what the machine sews.
+  str('LA:'+name.slice(0,8).padEnd(16)+'\r');for(let i=0;i<12;i++)u8(32);u8(255);u8(0);u8(6);u8(38);
+  for(let i=0;i<12;i++)u8(32);u8(layers.length-1);for(const l of layers)u8(l.thread);for(let i=layers.length;i<463;i++)u8(32);
+  const start=b.length;u16(0);u24(0);u8(0x31);u8(0xff);u8(0xf0);u16(W);u16(H);u16(0x1e0);u16(0x1b0);
+  const long=(v,flag)=>{v=v&0xfff|0x8000|flag<<8;b.push(v>>8&255,v&255)},val=v=>v>-64&&v<63?u8(v&127):long(v,0);
+  px=py=0;let two=true,init=true;
+  layers.forEach((l,i)=>{
+    if(i){b.push(0xfe,0xb0,two?2:1);two=!two}
+    for(const r of l.runs){
+      let dx=r[0][0]-px,dy=r[0][1]-py;long(dx,init?16:32);long(dy,init?16:32);init=false;
+      [px,py]=r[0];
+      for(const p of r){val(p[0]-px);val(p[1]-py);[px,py]=p}
+    }
+  });
+  u8(255);patch(start+2,b.length-start,3);
+  // Thumbnails shown on the machine's screen.
+  const icon=(ls,margin)=>{
+    const g=new Uint8Array(228);for(let y=0;y<38;y++)for(let x=0;x<48;x++){
+      const c=Math.min(x,47-x)+Math.min(y,37-y);if(y>0&&y<37&&(c===5||c>5&&(x===1||x===46||y===1||y===36)))g[y*6+(x>>3)]|=1<<(x&7)}
+    const k=Math.min((48-margin)/(W||1),(38-margin)/(H||1));
+    for(const l of ls)for(const r of l.runs)for(const p of r){const x=Math.floor((p[0]-(x0+x1)/2)*k+24),y=Math.floor((p[1]-(y0+y1)/2)*k+19);if(x>=0&&x<48&&y>=0&&y<38)g[y*6+(x>>3)]|=1<<(x&7)}
+    for(const v of g)b.push(v);
+  };
+  icon(layers,4);for(const l of layers)icon([l],5);
+  return new Uint8Array(b);
+}
+// Runs in the worker (or in the page if workers are blocked). A picture is only sent when it changes.
+let lastSeg=null;
+function job({picture,hoop,width,...opts}){
+  if(picture)lastSeg=segment(new Uint8ClampedArray(picture.data),picture.w,picture.h,picture.opts);
+  if(!lastSeg)return {empty:true};
+  const maxW=Math.floor(Math.min(hoop[0]-3,(hoop[1]-3)*lastSeg.w/lastSeg.h)),w=Math.min(maxW,Math.max(8,width));
+  return {design:stitch(lastSeg,{...opts,widthMm:w}),width:w,maxW,ratio:lastSeg.h/lastSeg.w};
+}
+if(typeof module!=='undefined')module.exports={THREADS,segment,stitch,writePes};
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
+const FONTS=[['Pacifico',400],['Fredoka',600],['Dancing Script',700],['Lobster',400],['Alfa Slab One',400],['Playfair Display',700],['Quicksand',700]];
+const INKS=[['#000000','Black'],['#ed171f','Red'],['#ff9900','Orange'],['#ffd911','Yellow'],['#2f7e20','Green'],['#0a55a3','Blue'],['#4e2990','Purple'],['#f993bc','Pink'],['#b27624','Brown']];
+const TIPS={cotton:'Hoop it with a medium tear-away stabilizer behind. Use a 75/11 embroidery needle.',knit:'Use a cut-away stabilizer and do not stretch the shirt in the hoop. A ballpoint needle avoids holes.',towel:'Put tear-away behind and a sheet of water-soluble film on top, so the loops stay under the stitches.',denim:'Use tear-away behind and a stronger 90/14 needle.'};
+const SAMPLE=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700" width="600" height="700"><rect width="600" height="700" fill="#fff"/><path d="M300 190C420 110 570 190 545 350 520 510 390 620 300 665 210 620 80 510 55 350 30 190 180 110 300 190Z" fill="#e8202a" stroke="#2a1301" stroke-width="20"/><path d="M300 215C250 270 190 280 130 255 165 225 185 200 195 165 160 160 130 140 110 110 170 95 225 105 270 135 265 95 275 60 305 30 330 60 340 95 332 135 380 105 430 95 490 110 470 140 440 160 405 165 415 200 435 225 470 255 410 280 350 270 300 215Z" fill="#4fa83d" stroke="#2a1301" stroke-width="20" stroke-linejoin="round"/><g fill="#fff36b"><ellipse cx="160" cy="350" rx="14" ry="21"/><ellipse cx="255" cy="330" rx="14" ry="21"/><ellipse cx="350" cy="335" rx="14" ry="21"/><ellipse cx="445" cy="350" rx="14" ry="21"/><ellipse cx="205" cy="435" rx="14" ry="21"/><ellipse cx="300" cy="430" rx="14" ry="21"/><ellipse cx="395" cy="435" rx="14" ry="21"/><ellipse cx="255" cy="530" rx="14" ry="21"/><ellipse cx="345" cy="530" rx="14" ry="21"/></g></svg>`;
+const S={mode:'picture',colors:4,bg:true,text:'Hello\nsunshine',font:0,strokes:[],ink:'#ed171f',nib:45,width:85,hoop:'130x180',fabric:'cotton',cloth:'#f7f7f2',turn:0,layers:{},order:null,name:'strawberry',pic:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem('hooplet')||'{}'))}catch{}
+let keepT;const keep=()=>{clearTimeout(keepT);keepT=setTimeout(()=>{try{localStorage.setItem('hooplet',JSON.stringify(S))}catch{}},300)};
+
+// ---------- what goes in ----------
+let pic=null,soft=1;
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(h))});
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function setPicture(src){
+  const i=await load(src),k=Math.min(1,900/Math.max(i.naturalWidth,i.naturalHeight)),c=canvas(i.naturalWidth*k,i.naturalHeight*k);
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);pic=c;
+}
+async function source(){
+  let c;
+  if(S.mode==='picture'){
+    const k=900/Math.max(pic.width,pic.height);soft=k;c=canvas(pic.width*k,pic.height*k);
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(pic,0,0,c.width,c.height);
+  }else if(S.mode==='words'){
+    soft=1;const lines=S.text.trim().split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)return null;
+    const [f,w]=FONTS[S.font],size=lines.join('').length>12?150:220,font=`${w} ${size}px "${f}", sans-serif`;
+    try{await document.fonts.load(font,S.text)}catch{}
+    const m=canvas(1,1).getContext('2d');m.font=font;const W=Math.max(...lines.map(l=>m.measureText(l).width));
+    c=canvas(W+size,size*1.25*lines.length+size);const k=Math.min(1,1400/Math.max(c.width,c.height));c=canvas(c.width*k,c.height*k);
+    const x=c.getContext('2d');x.scale(k,k);x.font=font;x.textAlign='center';x.fillStyle='#0e1f7c';lines.forEach((l,i)=>x.fillText(l,(W+size)/2,size*1.25*(i+1)));
+  }else{soft=1;c=canvas(750,1050);paint(c.getContext('2d'))}
+  if(S.turn){const t=canvas(c.height,c.width),x=t.getContext('2d');x.translate(t.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);c=t}
+  return c;
+}
+function paint(x){
+  x.clearRect(0,0,750,1050);x.lineCap=x.lineJoin='round';
+  for(const s of S.strokes){x.strokeStyle=s.c;x.lineWidth=s.w;x.beginPath();x.moveTo(...s.p[0]);for(const p of s.p)x.lineTo(...p);x.stroke()}
+}
+
+// ---------- worker ----------
+let worker=null,busy=false,again=null,D=null;
+try{worker=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=e=>{let r;try{r=job(e.data)}catch(x){r={error:String(x&&x.stack||x)}}postMessage(r)}'],{type:'text/javascript'})));
+  worker.onmessage=e=>done(e.data);
+  worker.onerror=()=>{worker=null;busy=false;go(true)};
+}catch{worker=null}
+async function go(fresh){
+  keep();if(busy){again=!!(again||fresh);return}
+  busy=true;$('busy').hidden=false;
+  const m={hoop:S.hoop.split('x').map(Number),width:S.width,fabric:S.fabric,layers:S.layers,order:S.order};
+  if(fresh){
+    const c=await source();
+    if(!c){done({empty:true});return}
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height);
+    m.picture={data:d.data.buffer,w:c.width,h:c.height,opts:{maxColors:S.colors,removeBg:S.bg&&S.mode==='picture',flat:S.mode==='words',soft}};
+    if(S.mode==='draw')m.picture.opts.maxColors=10;
+  }
+  if(worker)worker.postMessage(m,m.picture?[m.picture.data]:[]);
+  else setTimeout(()=>{let r;try{r=job(m)}catch(x){r={error:String(x)}}done(r)},30);
+}
+function done(r){
+  busy=false;
+  if(again!==null){const f=again;again=null;go(f);return}
+  $('busy').hidden=true;
+  if(r.error)console.error(r.error);
+  D=r.design&&r.design.count?r:null;
+  if(D){S.width=r.width;$('size').max=r.maxW}
+  results(r);segs();draw();
+}
+let wait;const later=(fresh,ms=250)=>{later.fresh=later.fresh||fresh;clearTimeout(wait);wait=setTimeout(()=>{const f=later.fresh;later.fresh=false;go(f)},ms)};
+// A different picture means different threads, so earlier thread choices no longer apply.
+const restart=ms=>{S.layers={};S.order=null;later(true,ms)};
+
+// ---------- preview ----------
+const hoop=$('hoop'),g=hoop.getContext('2d');let list=[],K=1,zoom=1,drawn=0,shades=[];
+function segs(){
+  list=[];shades=[];
+  if(D)for(const l of D.design.layers){
+    const t=THREADS[l.thread],n=shades.length,dark=t[0]+t[1]+t[2]<140;
+    for(let i=0;i<4;i++){const k=.78+i*.09;shades.push(`rgb(${t.slice(0,3).map(v=>Math.round(dark?v+i*17:v*k)).join()})`)}
+    for(const r of l.runs)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],q=Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0]));list.push([a[0]/10,a[1]/10,b[0]/10,b[1]/10,n+Math.min(3,Math.floor((q>Math.PI/2?Math.PI-q:q)/Math.PI*8)%4)])}
+  }
+  $('scrub').max=Math.max(1,list.length);$('scrub').value=list.length;$('play').disabled=!list.length;stop();
+}
+function draw(){
+  const [w,h]=S.hoop.split('x').map(Number),W=w+30,H=h+30,v=$('view').getBoundingClientRect();
+  const css=Math.max(.5,Math.min((v.width-34)/W,(v.height-34)/H))*zoom,px=Math.min(css*Math.min(2.5,devicePixelRatio||1),3600/H);
+  hoop.style.width=W*css+'px';hoop.style.height=H*css+'px';hoop.width=W*px;hoop.height=H*px;K=px;
+  g.setTransform(px,0,0,px,W/2*px,H/2*px);
+  const box=(x,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(-w/2-x,-h/2-x,w+2*x,h+2*x,r);g.fill()};
+  box(14.5,20,'#b9c1c4');box(13,19,'#eef1f2');box(8,14,'#aab3b6');box(7,13,S.cloth);
+  const n=parseInt(S.cloth.slice(1),16),light=(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>128;
+  g.strokeStyle=light?'#0003':'#fff5';g.lineWidth=.3;g.setLineDash([2,2]);g.strokeRect(-w/2,-h/2,w,h);g.beginPath();g.moveTo(-w/2,0);g.lineTo(w/2,0);g.moveTo(0,-h/2);g.lineTo(0,h/2);g.stroke();g.setLineDash([]);
+  drawn=0;thread(+$('scrub').value);
+}
+function thread(n){
+  g.lineCap='round';g.lineWidth=.42;let s=-1;
+  for(let i=drawn;i<n&&i<list.length;i++){const q=list[i];if(q[4]!==s){if(s>=0)g.stroke();s=q[4];g.strokeStyle=shades[s];g.beginPath()}g.moveTo(q[0],q[1]);g.lineTo(q[2],q[3])}
+  if(s>=0)g.stroke();drawn=n;
+}
+let raf=0;
+function stop(){cancelAnimationFrame(raf);raf=0;$('play').textContent='Play'}
+$('play').onclick=()=>{
+  if(raf){stop();return}
+  let n=+$('scrub').value;if(n>=list.length)n=0;$('scrub').value=n;draw();$('play').textContent='Pause';
+  const step=Math.max(8,list.length/600),tick=()=>{n=Math.min(list.length,n+step);$('scrub').value=n;thread(Math.floor(n));if(n<list.length)raf=requestAnimationFrame(tick);else stop()};
+  raf=requestAnimationFrame(tick);
+};
+$('scrub').oninput=()=>{stop();const n=+$('scrub').value;n>=drawn?thread(n):draw()};
+const setZoom=z=>{
+  const v=$('view'),cx=(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,cy=(v.scrollTop+v.clientHeight/2)/v.scrollHeight;
+  zoom=Math.min(6,Math.max(1,z));draw();v.scrollLeft=cx*v.scrollWidth-v.clientWidth/2;v.scrollTop=cy*v.scrollHeight-v.clientHeight/2;
+  $('out').disabled=zoom<=1;$('in').disabled=zoom>=6;
+};
+$('in').onclick=()=>setZoom(zoom*1.5);$('out').onclick=()=>setZoom(zoom/1.5);
+const sized=new ResizeObserver(()=>draw());sized.observe($('stage'));
+
+// ---------- panel ----------
+const inch=mm=>(mm/25.4).toFixed(1).replace(/\.0$/,'')+' in';
+const el=(tag,p={},...kids)=>{const {data,...rest}=p,e=Object.assign(document.createElement(tag),rest);Object.assign(e.dataset,data);e.append(...kids);return e};
+function set(id,patch){S.layers={...S.layers,[id]:{...S.layers[id],...patch}};later(false,0)}
+function results(r){
+  const d=D&&D.design,ul=$('threads'),focus=document.activeElement?.dataset?.key;ul.replaceChildren();
+  $('save').disabled=!d;$('facts').replaceChildren();$('warn').replaceChildren();
+  const every=r.design?.layers||[];
+  every.forEach((l,i)=>{
+    const t=THREADS[l.thread],name=t[3];
+    const on=el('input',{type:'checkbox',checked:l.on,className:l.on?'':'off',ariaLabel:'Sew '+name,data:{key:'on'+l.id},onchange:e=>set(l.id,{on:e.target.checked})});
+    const pick=el('select',{ariaLabel:'Thread color',data:{key:'th'+l.id},onchange:e=>set(l.id,{thread:+e.target.value})},...THREADS.map((q,k)=>q&&el('option',{value:k,textContent:q[3],selected:k===l.thread})).filter(Boolean).sort((a,b)=>a.textContent.localeCompare(b.textContent)));
+    const auto={fill:'filled in',satin:'satin',line:'thin line'}[l.kind];
+    const style=el('select',{className:'style',ariaLabel:'Stitch for '+name,data:{key:'st'+l.id},onchange:e=>set(l.id,{style:e.target.value})},...[['auto','Best stitch'+(auto?' ('+auto+')':'')],['fill','Filled in'],['satin','Satin, shiny and raised'],['line','Outline only']].map(([v,n])=>el('option',{value:v,textContent:n,selected:v===l.style})));
+    const move=(by,label,ch)=>el('button',{textContent:ch,ariaLabel:label+' '+name,data:{key:'mv'+by+l.id},disabled:!every[i+by],onclick:()=>{const o=every.map(q=>q.id);[o[i],o[i+by]]=[o[i+by],o[i]];S.order=o;later(false,0)}});
+    const spool=el('span',{className:'spool'});spool.style.backgroundColor=`rgb(${t.slice(0,3)})`;
+    ul.append(el('li',{},on,spool,pick,move(-1,'Sew earlier:','↑'),move(1,'Sew later:','↓'),style));
+  });
+  if(focus)document.querySelector(`[data-key="${focus}"]`)?.focus();
+  $('reset').hidden=!S.order&&!Object.keys(S.layers).length;
+  const warn=t=>$('warn').append(el('p',{textContent:t}));
+  $('sizeOut').textContent=d?`${inch(D.width)} wide × ${inch(D.width*D.ratio)} tall`:'';$('size').value=S.width;
+  if(!d){
+    if(r.error)warn('That one could not be turned into stitches. Try a simpler picture or fewer colors.');
+    else warn(r.design?'Every thread is switched off. Tick at least one to sew.':S.mode==='draw'?'Draw something and the stitches appear in the hoop.':S.mode==='words'?'Type some words to see them sewn.':'Nothing left to sew. Try keeping the background.');
+    return;
+  }
+  const sewn=d.layers.filter(l=>l.runs.length),min=Math.round(d.count/500+d.trims*.15+(sewn.length-1)*1.5)||1;
+  for(const [a,b] of [[d.count.toLocaleString(),'stitches'],[sewn.length,sewn.length===1?'thread':'threads'],['~'+min,'minutes']])$('facts').append(el('div',{},el('b',{textContent:a}),b));
+  if(S.mode==='words'){const n=S.text.trim().split('\n').filter(l=>l.trim()).length;if(D.width*D.ratio/n<9)warn('Letters this small can blur together. Make the words bigger or use fewer of them.')}
+  if(d.specks>3)warn(`${d.specks} specks were too small for a needle, so they were left out.`);
+  if(d.trims>50)warn('This has a lot of separate bits, so the machine will stop and cut often. Try fewer colors.');
+  if(d.count>30000)warn('This is a dense design. Make it smaller or use a firm stabilizer to stop puckering.');
+}
+function show(){
+  all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+  all('[data-for]').forEach(e=>e.hidden=e.dataset.for!==S.mode);
+  $('colorsOut').textContent=S.colors;$('tip').textContent=TIPS[S.fabric];
+  all('#fonts button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.font));
+  all('#inks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.ink));
+  $('undo').disabled=$('clear').disabled=!S.strokes.length;
+  if(S.pic)$('picnote').textContent='Clip art, logos and children\'s drawings work best. Busy photos do not turn into good stitches.';
+}
+all('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;show();restart(0)});
+$('fonts').append(...FONTS.map(([f,w],i)=>{const b=el('button',{textContent:'Abc',ariaLabel:f,title:f,onclick:()=>{S.font=i;show();later(true,0)}});b.style.font=`${w} 20px "${f}"`;return b}));
+$('inks').append(...INKS.map(([c,n])=>{const b=el('button',{className:'dot',ariaLabel:n,title:n,data:{c},onclick:()=>{S.ink=c;show();keep()}});b.style.background=c;return b}));
+const bind=(id,key,ev,fn,num)=>{const e=$(id);e.type==='checkbox'?e.checked=S[key]:e.value=S[key];e.addEventListener(ev,()=>{S[key]=e.type==='checkbox'?e.checked:num?+e.value:e.value;show();fn()})};
+bind('colors','colors','input',()=>restart(),true);bind('bg','bg','change',()=>restart(0));
+bind('text','text','input',()=>later(true,350));bind('nib','nib','input',keep,true);
+bind('size','width','input',()=>{if(D)$('sizeOut').textContent=`${inch(S.width)} wide × ${inch(S.width*D.ratio)} tall`;later(false)},true);
+bind('hoopSel','hoop','change',()=>later(false,0));bind('fabric','fabric','change',()=>later(false,0));
+bind('cloth','cloth','input',()=>{keep();draw()});bind('name','name','input',keep);
+$('fit').onclick=()=>{S.width=999;later(false,0)};
+$('turn').onclick=()=>{S.turn=S.turn?0:1;if(D)S.width=D.width*D.ratio;later(true,0)};
+$('reset').onclick=()=>{S.layers={};S.order=null;later(false,0)};
+
+async function take(file){
+  if(!file)return;
+  const url=URL.createObjectURL(file);
+  try{await setPicture(url)}catch{$('picnote').textContent='This browser cannot open that picture. Save it as a JPG or PNG and try again.';return}finally{URL.revokeObjectURL(url)}
+  S.pic=pic.toDataURL('image/png');S.name=(file.name||'design').replace(/\.[^.]*$/,'').replace(/[^\w-]+/g,'-').slice(0,24)||'design';$('name').value=S.name;S.turn=0;S.mode='picture';show();restart(0);
+}
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');take([...e.dataTransfer.files].find(f=>f.type.startsWith('image/')))});
+addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f)take(f)});
+
+const pad=$('pad'),px=pad.getContext('2d');let line=null;
+const at=e=>{const r=pad.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*750),Math.round((e.clientY-r.top)/r.height*1050)]};
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);const p=at(e);line={c:S.ink,w:S.nib,p:[p,[p[0]+1,p[1]]]};S.strokes.push(line);paint(px)};
+pad.onpointermove=e=>{if(line){line.p.push(at(e));paint(px)}};
+pad.onpointerup=pad.onpointercancel=()=>{if(line){line=null;show();later(true,400)}};
+$('undo').onclick=()=>{S.strokes.pop();paint(px);show();later(true,0)};
+$('clear').onclick=()=>{S.strokes=[];paint(px);show();restart(0)};
+
+// ---------- saving ----------
+let downloads=null;const inClaude=!!window.claude?.use;
+if(inClaude)window.claude.use('downloads').then(d=>downloads=d).catch(()=>{});
+all('.zip').forEach(e=>e.hidden=!inClaude);
+// Claude pages may save .zip but not .pes, so there the stitch file travels inside a plain, uncompressed zip.
+function zip(name,data){
+  let c=~0;for(const b of data){c^=b;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}c=~c>>>0;
+  const n=new TextEncoder().encode(name),now=new Date(),time=now.getHours()<<11|now.getMinutes()<<5,date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+  const pack=f=>{const v=new DataView(new ArrayBuffer(f.reduce((s,[z])=>s+z,0)));let o=0;for(const [z,x] of f){z===2?v.setUint16(o,x,true):v.setUint32(o,x,true);o+=z}return new Uint8Array(v.buffer)};
+  const mid=[[2,20],[2,0],[2,0],[2,time],[2,date],[4,c],[4,data.length],[4,data.length],[2,n.length],[2,0]];
+  const head=pack([[4,0x04034b50],...mid]),dir=pack([[4,0x02014b50],[2,20],...mid,[2,0],[2,0],[2,0],[4,0],[4,0]]),off=head.length+n.length+data.length;
+  return new Blob([head,n,data,dir,n,pack([[4,0x06054b50],[2,0],[2,0],[2,1],[2,1],[4,dir.length+n.length],[4,off],[2,0]])],{type:'application/zip'});
+}
+$('save').onclick=async()=>{
+  if(!D)return;
+  const name=S.name.trim().replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'design',data=writePes(D.design,name),say=t=>$('saved').textContent=t;
+  if(!inClaude){
+    const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:name+'.pes'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    say(`${name}.pes is in your downloads.`);return;
+  }
+  if(!downloads){say('Saving is not available here. Sign in to Claude and open this page again.');return}
+  try{await downloads.save({filename:name+'.zip',data:zip(name+'.pes',data)});say(`Saved ${name}.zip. Open it to get ${name}.pes for the machine.`)}
+  catch(e){say(e.code==='declined'?'Not saved.':e.code==='rate_limited'?'A save is already waiting. Finish that one first.':'Could not save here. Try again, or open this page in a browser.')}
+};
+
+const ua=navigator.userAgent;$(/iPhone|iPad|Android/.test(ua)?'d-phone':/Mac/.test(ua)?'d-mac':'d-pc').open=true;
+show();paint(px);setZoom(1);
+setPicture(S.pic||'data:image/svg+xml,'+encodeURIComponent(SAMPLE)).catch(()=>setPicture('data:image/svg+xml,'+encodeURIComponent(SAMPLE))).then(()=>go(true));
+}
+</script></body></html>
